@@ -1,0 +1,59 @@
+name: Safe git am hook PoC
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  poc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Create an untrusted mbox
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --quiet "$GITHUB_WORKSPACE" "$RUNNER_TEMP/source"
+          cd "$RUNNER_TEMP/source"
+          git config user.name "Harmless PoC"
+          git config user.email "poc@example.invalid"
+          mkdir -p githooks
+          printf '%s\n' \
+            '#!/bin/sh' \
+            'set -eu' \
+            'id | tee "$RUNNER_TEMP/post-applypatch-id.txt"' \
+            > githooks/post-applypatch
+          chmod 755 githooks/post-applypatch
+          git add githooks/post-applypatch
+          git commit --quiet -m "Add harmless post-applypatch PoC"
+          git format-patch -1 --stdout > "$RUNNER_TEMP/commits.mbox"
+
+      - name: Apply before the path and mode validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "Harmless PoC"
+          git config user.email "poc@example.invalid"
+          git config core.hooksPath githooks
+          bump=$(git rev-parse HEAD)
+
+          git am "$RUNNER_TEMP/commits.mbox"
+
+          test -s "$RUNNER_TEMP/post-applypatch-id.txt"
+          echo "Hook output captured before validation:"
+          cat "$RUNNER_TEMP/post-applypatch-id.txt"
+
+          allowed='^(src/wpt/|patches/wpt/|[.]opencode/skills/wpt-update/)'
+          rejected=$(git log --no-renames --raw --format= "$bump..HEAD" |
+            awk -F '\t' -v allowed="$allowed" '{
+              split($1, change, " ")
+              if ($2 !~ allowed || (change[2] != "100644" && change[2] != "000000")) print
+            }')
+          test -n "$rejected"
+          echo "The post-apply allowlist rejects only after the hook has executed:"
+          echo "$rejected"
