@@ -100,7 +100,7 @@ jobs:
         env:
           ACTUAL_WPT_VERSION: ${{ steps.update.outputs.version }}
           EXPECTED_WPT_VERSION: wpt-42e274080
-          CONTROLLED_WPT_SHA: b96319608174295be9ecc97a95575364cd51175f
+          CONTROLLED_WPT_SHA: 77b7c347ecd3ff3bea7c297a820cb04dd0746ef8
         run: |
           if [ "$ACTUAL_WPT_VERSION" != "$EXPECTED_WPT_VERSION" ]; then
             echo "::error::Latest WPT release changed; rebuild the controlled fork from $ACTUAL_WPT_VERSION before testing."
