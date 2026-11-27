@@ -111,7 +111,10 @@ jobs:
           tar -xzf "$RUNNER_TEMP/controlled-wpt.tar.gz"             --strip-components=1 -C "$RUNNER_TEMP/controlled-wpt"
           cp build/BUILD.wpt "$RUNNER_TEMP/controlled-wpt/BUILD.bazel"
           patch -d "$RUNNER_TEMP/controlled-wpt" -p1             < patches/wpt/0001-disable-virtualenv-for-serve-command.patch
-          printf '%s\n' "$CONTROLLED_WPT_SHA" > "$RUNNER_TEMP/controlled-wpt/REVISION"
+          printf '%s\n' '# Controlled WPT override repository' \
+            > "$RUNNER_TEMP/controlled-wpt/WORKSPACE"
+          printf '%s\n' "${EXPECTED_WPT_VERSION#wpt-}" \
+            > "$RUNNER_TEMP/controlled-wpt/REVISION"
           printf '%s\n'             "common --override_repository=wpt=$RUNNER_TEMP/controlled-wpt" >> .bazelrc
           {
             echo "repository=https://github.com/pentucybersec-poc/wpt"
